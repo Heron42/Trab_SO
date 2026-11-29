@@ -1,0 +1,6 @@
+# Artefatos de build, caso a gente esqueça de rodar make clean
+build/
+
+# Arquivos auxiliares de documentação, como a especificação, anotações e recursos;
+# não fazem parte do projeto, então não vamos acompanhar
+docs/ 
