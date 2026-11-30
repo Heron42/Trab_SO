@@ -1,21 +1,49 @@
 #ifndef KERNEL_H
 #define KERNEL_H
 
-#include "policy.h"
-#include "runqueue.h"
+#include <pthread.h>
+
 #include "types.h"
+#include "runqueue.h"
+#include "log.h"
+#include "policy.h"
 
 /**
- * @brief Estrutura representando o Kernel.
- * 
- * Armazena o estado global do sistema, incluindo a configuração e as filas de processos prontos para
- * cada CPU.
- * No futuro, armazenará mais dados, que serão adicionados conforme exigidos pelo restante da
- * implementação.
+ * @brief Estrutura representando o estado compartilhado do Kernel.
  */
 typedef struct Kernel {
-	Config config;
-	RunQueue queues[MAX_CPUS];
+    Config config;                      // Configuração do Kernel
+    RunQueue queues[MAX_CPUS];          // Filas de processos pras CPUS
+    pthread_mutex_t arrivals_mutex;     // Semáforo de admissão de novos processos
+    pthread_mutex_t queue_mutex;        // Semáforo de operações nas filas
+    pthread_mutex_t idle_mutex;         // Semáforo de operações do Kernel
+    pthread_cond_t idle_cv[MAX_CPUS];   // Variáveis de condição pra sinalizar cada CPU
+    unsigned char *admitted;            // Registro de quais processos já foram admitidos
+    int generator_done;                 // Indicador que todos os processos já foram iniciados
+    int finished;                       // Número de processos finalizados pelo escalonador
+    long long epoch;                    // Contador de eventos
+    LogBuffer *log;                     // Logger global
+    const SchedPolicy *policy;          // Política de escalonamento
+    pthread_t generator_thread;         // Thread geradora de novos processos
+    pthread_t cpu_thread;               // Thread da CPU (monoprocessador, por enquanto)
 } Kernel;
+
+/**
+ * @brief Inicializa o Kernel.
+ * 
+ * @param kernel Endereço do Kernel.
+ * @param config Endereço da configuração.
+ * @param log Endereço do Logger.
+ * 
+ * @return 0 no sucesso, -1 caso ocorra erro na execução.
+ */
+int kernel_init(Kernel *kernel, Config *config, LogBuffer *log);
+
+/**
+ * @brief Destrói o Kernel e libera sua memória.
+ * 
+ * @param kernel Endereço do Kernel.
+ */
+void kernel_destroy(Kernel *kernel);
 
 #endif

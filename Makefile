@@ -3,7 +3,7 @@ CFLAGS ?= -Wall -std=gnu11
 EXTRA_CFLAGS ?=
 CPPFLAGS ?= -Iinclude
 THREAD_FLAGS = -pthread
-SOURCES = main.c input.c clock.c log.c runqueue.c
+SOURCES = main.c input.c clock.c log.c runqueue.c policy.c kernel.c pcb.c arrivals.c scheduler.c
 MONO_OBJECTS = $(patsubst %.c,build/mono/%.o,$(SOURCES))
 MULTI_OBJECTS = $(patsubst %.c,build/multi/%.o,$(SOURCES))
 

@@ -2,6 +2,8 @@
 
 Implementação do trabalho de Sistemas Operacionais de 2026/2.
 
+A implementação atual inclui o fluxo monoprocessador com política FCFS.
+
 ## Compilação e verificação
 
 ```sh
