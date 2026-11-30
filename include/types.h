@@ -11,11 +11,10 @@
 /**
  * @brief Tipo de estado de um processo.
  */
-typedef enum ProcessState {
-    PROCESS_NEW,
-    PROCESS_READY,
-    PROCESS_RUNNING,
-    PROCESS_FINISHED
+typedef enum {
+    READY,
+    RUNNING,
+    FINISHED
 } ProcessState;
 
 /**

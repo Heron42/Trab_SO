@@ -176,6 +176,7 @@ static int input_read_processes(FILE *file, Config *config)
             pcb->pid < 0 || !input_is_multiple_of_slice(pcb->start_time) ||
             pcb->process_len <= 0 ||
             !input_is_multiple_of_slice(pcb->process_len) ||
+            pcb->priority < 1 || pcb->priority > 5 ||
             pcb->num_threads < 1 || pcb->num_threads > MAX_THREADS) {
             return -1;
         }
@@ -186,7 +187,12 @@ static int input_read_processes(FILE *file, Config *config)
             }
         }
         pcb->remaining_time = pcb->process_len;
-        pcb->state = PROCESS_NEW;
+        pcb->state = READY;
+        pcb->thread_ids = calloc((size_t)pcb->num_threads,
+                                 sizeof(*pcb->thread_ids));
+        if (pcb->thread_ids == NULL) {
+            return -1;
+        }
     }
 
     return 0;
@@ -234,6 +240,8 @@ int input_destroy(Config *config)
     }
     if (config->processes != NULL) {
         for (int i = 0; i < config->process_count; i++) {
+            free(config->processes[i].thread_ids);
+            config->processes[i].thread_ids = NULL;
             if (pthread_cond_destroy(&config->processes[i].cv) != 0) {
                 result = -1;
             }
