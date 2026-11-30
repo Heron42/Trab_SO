@@ -1,21 +1,31 @@
 #ifndef POLICY_H
 #define POLICY_H
 
+#include "types.h"
 #include "runqueue.h"
 
 /**
- * @brief Estrutura representando uma política de escalonamento.
+ * @brief Interface de uma política de escalonamento.
  * 
- * Abstrai a política como um conjunto nome, quantum e função de escolha para facilitar a adoção
- * de políticas diferentes.
- * Observe que o quantum é um ponteiro para função, mas ele representa somente um número. Estamos
- * supondo que na segunda etapa pode ser cobrada uma política com quantum variável; isso seria decidido
- * pela função associada à política. Para as políticas da primeira etapa, será basicamente um inteiro fixo.
+ * Abstrai a política de escalonamento com um nome, uma função indicadora do quantum, uma
+ * função indicadora da expiração do quantum e uma função de escolha do próximo processo
+ * a ser executado para facilitar a adoção de políticas diferentes. Essas funções relacionadas
+ * ao quantum são totalmente desnecessárias para o FCFS, onde o quantum é infinito e nunca 
+ * expira, mas podem ser interessantes para políticas futuras (apesar de serem triviais para
+ * as políticas exigidas para a parte 1).
  */
 typedef struct SchedPolicy {
-	const char *name;
-	int (*quantum_ms)(void);
-	PCB *(*pick)(RunQueue *queue);
+    const char *name;
+    int (*quantum_ms)(void);
+    int (*quantum_expired)(const PCB *pcb);
+    PCB *(*pick)(RunQueue *queue);
 } SchedPolicy;
+
+/**
+ * @brief Obtém a política First Come First Serve.
+ * 
+ * @return Ponteiro para a política estática definida em policy.c.
+ */
+const SchedPolicy *policy_get_fcfs(void);
 
 #endif
