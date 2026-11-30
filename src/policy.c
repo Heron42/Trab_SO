@@ -11,11 +11,11 @@ static int policy_fcfs_quantum_ms(void)
 }
 
 /**
- * @brief Verifica se o quantum de um processo na política FCFS expirou.
+ * @brief Verifica se um processo na política FCFS deve ceder sua execução.
  * 
- * @return 0 (processos não expiram na FCFS).
+ * @return 0 (processos na FCFS cedem somente ao finalizar).
  */
-static int policy_fcfs_quantum_expired(const PCB *pcb)
+static int policy_fcfs_should_yield(const PCB *pcb)
 {
     return 0;
 }
@@ -36,7 +36,7 @@ static PCB *policy_fcfs_pick(RunQueue *queue)
 static const SchedPolicy policy_fcfs = {
     "FCFS",
     policy_fcfs_quantum_ms,
-    policy_fcfs_quantum_expired,
+    policy_fcfs_should_yield,
     policy_fcfs_pick
 };
 

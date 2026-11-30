@@ -7,17 +7,19 @@
 /**
  * @brief Interface de uma política de escalonamento.
  * 
- * Abstrai a política de escalonamento com um nome, uma função indicadora do quantum, uma
- * função indicadora da expiração do quantum e uma função de escolha do próximo processo
- * a ser executado para facilitar a adoção de políticas diferentes. Essas funções relacionadas
- * ao quantum são totalmente desnecessárias para o FCFS, onde o quantum é infinito e nunca 
- * expira, mas podem ser interessantes para políticas futuras (apesar de serem triviais para
- * as políticas exigidas para a parte 1).
+ * Abstrai a política como um conjunto nome, quantum, condição de saída da execução e 
+ * função de escolha do próximo processo para facilitar a adoção de políticas diferentes.
+ * 
+ * Observe que o quantum e a condição de saída são ponteiros para funções. Isso é
+ * desnecessário para as políticas do TP1, dado que o quantum é somente um número e a
+ * condição de saída é simplesmente o estouro do quantum. Estamos supondo que na segunda
+ * etapa pode ser cobrada uma política com quantum variável e condições mais sofisticadas
+ * como aging para saída do processo, logo, preparamos um arcabouço para essa situação.
  */
 typedef struct SchedPolicy {
     const char *name;
     int (*quantum_ms)(void);
-    int (*quantum_expired)(const PCB *pcb);
+    int (*should_yield)(const PCB *pcb);
     PCB *(*pick)(RunQueue *queue);
 } SchedPolicy;
 
