@@ -83,16 +83,37 @@ int arrivals_admit(Kernel *kernel, long long now_ms)
 
         // Criamos as threads do processo
         for (int thread_index = 0; thread_index < pcb->num_threads; thread_index++) {
-            TCB *tcb = malloc(sizeof(*tcb));
-            if (tcb == NULL) {
+            PCBThreadArgs *thread_args = malloc(sizeof(*thread_args));
+            if (thread_args == NULL) {
                 result = -1;
                 break;
             }
-            tcb->pcb = pcb;
-            tcb->thread_index = thread_index;
+            
+            thread_args->tcb.pcb = pcb;
+            thread_args->tcb.thread_index = thread_index;
+            thread_args->quantum_ms = kernel->policy->quantum_ms(
+                                        kernel->config.quantum_ms);
+            thread_args->should_yield = kernel->policy->should_yield;
+            thread_args->dispatch_epoch = NULL;
+
+            for (int process_index = 0;
+                 process_index < kernel->config.process_count;
+                 process_index++) {
+                // Alinhamos a epoch de dispacho de cada thread com a do processo
+                if (&kernel->config.processes[process_index] == pcb) {
+                    thread_args->dispatch_epoch =
+                        &kernel->dispatch_epoch[process_index];
+                    break;
+                }
+            }
+            if (thread_args->dispatch_epoch == NULL) {
+                free(thread_args);
+                result = -1;
+                break;
+            }
             if (pthread_create(&pcb->thread_ids[thread_index], NULL,
-                               pcb_thread_main, tcb) != 0) {
-                free(tcb);
+                               pcb_thread_main, thread_args) != 0) {
+                free(thread_args);
                 result = -1;
                 break;
             }
@@ -144,6 +165,7 @@ void *arrivals_generator_main(void *argument)
         }
 
         // Buscamos processos ainda não admitidos e dormimos até o primeiro deles chegar
+        pthread_mutex_lock(&kernel->arrivals_mutex);
         for (process_i = 0;
              process_i < kernel->config.process_count;
              process_i++) {
@@ -154,6 +176,7 @@ void *arrivals_generator_main(void *argument)
                 }
             }
         }
+        pthread_mutex_unlock(&kernel->arrivals_mutex);
 
         if (next_start < 0) {
             break; // Não encontramos nenhum processo não admitido; encerramos a geração
