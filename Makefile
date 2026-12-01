@@ -3,7 +3,7 @@ CFLAGS ?= -Wall -std=gnu11
 EXTRA_CFLAGS ?=
 CPPFLAGS ?= -Iinclude
 THREAD_FLAGS = -pthread
-SOURCES = main.c input.c clock.c log.c runqueue.c policy.c kernel.c pcb.c arrivals.c scheduler.c
+SOURCES = main.c input.c clock.c log.c runqueue.c policy.c kernel.c pcb.c arrivals.c scheduler.c metrics.c
 MONO_OBJECTS = $(patsubst %.c,build/mono/%.o,$(SOURCES))
 MULTI_OBJECTS = $(patsubst %.c,build/multi/%.o,$(SOURCES))
 
@@ -26,9 +26,9 @@ build/multi/%.o: src/%.c $(wildcard include/*.h)
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(EXTRA_CFLAGS) $(THREAD_FLAGS) -c $< -o $@
 
-build/test_main: tests/test_main.c src/input.c src/runqueue.c src/clock.c src/log.c $(wildcard include/*.h)
+build/test_main: tests/test_main.c src/input.c src/runqueue.c src/clock.c src/log.c src/policy.c src/metrics.c $(wildcard include/*.h)
 	@mkdir -p $(@D)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(EXTRA_CFLAGS) $(THREAD_FLAGS) -o $@ tests/test_main.c src/input.c src/runqueue.c src/clock.c src/log.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(EXTRA_CFLAGS) $(THREAD_FLAGS) -o $@ tests/test_main.c src/input.c src/runqueue.c src/clock.c src/log.c src/policy.c src/metrics.c
 
 check: monoprocessador build/test_main
 	@./build/test_main tests/casos/entrada_*.txt
