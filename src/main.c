@@ -3,6 +3,7 @@
 #include "input.h"
 #include "kernel.h"
 #include "log.h"
+#include "metrics.h"
 #include "scheduler.h"
 
 int main(int argc, char **argv)
@@ -77,6 +78,10 @@ int main(int argc, char **argv)
     // Faz o log final e dump da saída
     log_event(&log, kernel.policy->name,
               "Escalonador terminou execução de todos processos");
+    // Adicionamos métricas
+    if (metrics_append(&log, &kernel) != 0) {
+        result = -1;
+    }
     if (log_write_file(&log, "log_execucao_minikernel.txt") != 0) {
         result = -1;
     }

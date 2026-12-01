@@ -5,6 +5,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 int log_init(LogBuffer *log_buffer)
 {
@@ -99,6 +100,51 @@ int log_event(LogBuffer *log_buffer, const char *policy_name,
     va_end(arguments);
     pthread_mutex_unlock(&log_buffer->mutex);
 
+    return status;
+}
+
+int log_append_raw(LogBuffer *log_buffer, const char *line)
+{
+    size_t line_len;
+    char *stored_line;
+    int status = -1;
+
+    if (log_buffer == NULL || !log_buffer->initialized || line == NULL ||
+        pthread_mutex_lock(&log_buffer->mutex) != 0) {
+        return -1;
+    }
+
+    line_len = strlen(line);
+    stored_line = malloc(line_len + 2U);
+
+    if (stored_line != NULL) {
+        memcpy(stored_line, line, line_len);
+        stored_line[line_len] = '\n';
+        stored_line[line_len + 1U] = '\0';
+
+        // Dobramos a capacidade se houver overflow
+        if (log_buffer->length == log_buffer->capacity) {
+            size_t new_capacity = log_buffer->capacity == 0 ? 16 :
+                                  log_buffer->capacity * 2;
+            char **new_lines = realloc(log_buffer->lines,
+                                       new_capacity * sizeof(*new_lines));
+            if (new_lines != NULL) {
+                log_buffer->lines = new_lines;
+                log_buffer->capacity = new_capacity;
+            }
+        }
+        // Condicional para caso o realloc tenha falhado
+        if (log_buffer->length < log_buffer->capacity) {
+            // Armazenamos a linha
+            log_buffer->lines[log_buffer->length++] = stored_line;
+            stored_line = NULL; // free(NULL) não faz nada
+            status = 0;
+        }
+    }
+
+    // Memória só é liberada se o realloc tiver falhado
+    free(stored_line);
+    pthread_mutex_unlock(&log_buffer->mutex);
     return status;
 }
 
