@@ -267,6 +267,7 @@ void *sched_cpu_main(void *argument)
             remaining_at_dispatch = pcb->remaining_time;
             pthread_mutex_unlock(&pcb->mutex);
 
+            arrivals_admit(kernel, clk_now_ms());
             quantum_ms = kernel->policy->quantum_ms(
                 kernel->config.quantum_ms);
             dispatch_start = sched_dispatch(kernel, pcb, process_index,
@@ -275,18 +276,9 @@ void *sched_cpu_main(void *argument)
                                            remaining_at_dispatch, cpu_id);
             
             /**
-             * Em seguida, vamos registrar a saída do processo da CPU e
-             * fazer o escalonamento do próximo. Para isso, precisamos garantir
-             * que a fila está atualizada, então chamamos arrivals_admit.
-             * 
-             * Nós poderíamos fazer isso somente após registrar a finalização
-             * (e, de fato, precisamos fazer isso), mas adotamos a convenção de
-             * que chegadas de processos são registradas antes de finalizações
-             * quando ambas acontecem no mesmo instante. Precisamos chamar
-             * arrivals_admit antes de finalizar para garantir que isso seja
-             * atendido.
+             * Verificação de chegada posta antes do dispacho para garantir
+             * o formato exigido na especificação.
             */
-            arrivals_admit(kernel, clk_now_ms());
 
             if (finished) {
                 // Registramos o encerramento
