@@ -13,35 +13,51 @@ int kernel_init(Kernel *kernel, Config *config, LogBuffer *log)
 
     kernel->config = *config;
     kernel->log = log;
-    kernel->policy = policy_get_fcfs();
+    kernel->policy = policy_get(config->policy);
+    if (kernel->policy == NULL) {
+        return -1;
+    }
     kernel->admitted = calloc((size_t)config->process_count,
                               sizeof(*kernel->admitted));
-    if (kernel->admitted == NULL) {
+    kernel->dispatch_epoch = calloc((size_t)config->process_count,
+                                    sizeof(*kernel->dispatch_epoch));
+    if (kernel->admitted == NULL || kernel->dispatch_epoch == NULL) {
+        free(kernel->admitted);
+        free(kernel->dispatch_epoch);
+        kernel->admitted = NULL;
+        kernel->dispatch_epoch = NULL;
         return -1;
     }
 
     // Inicialização das filas
     for (int i = 0; i < MAX_CPUS; i++) {
         rq_init(&kernel->queues[i]);
+        kernel->cpu_metrics[i].last_pid = -1; // CPU não executou processos ainda
     }
     
     // Inicialização de mutexes
     if (pthread_mutex_init(&kernel->arrivals_mutex, NULL) != 0) {
         free(kernel->admitted);
+        free(kernel->dispatch_epoch);
         kernel->admitted = NULL;
+        kernel->dispatch_epoch = NULL;
         return -1;
     }
     if (pthread_mutex_init(&kernel->queue_mutex, NULL) != 0) {
         pthread_mutex_destroy(&kernel->arrivals_mutex);
         free(kernel->admitted);
+        free(kernel->dispatch_epoch);
         kernel->admitted = NULL;
+        kernel->dispatch_epoch = NULL;
         return -1;
     }
     if (pthread_mutex_init(&kernel->idle_mutex, NULL) != 0) {
         pthread_mutex_destroy(&kernel->queue_mutex);
         pthread_mutex_destroy(&kernel->arrivals_mutex);
         free(kernel->admitted);
+        free(kernel->dispatch_epoch);
         kernel->admitted = NULL;
+        kernel->dispatch_epoch = NULL;
         return -1;
     }
 
@@ -56,7 +72,9 @@ int kernel_init(Kernel *kernel, Config *config, LogBuffer *log)
             pthread_mutex_destroy(&kernel->queue_mutex);
             pthread_mutex_destroy(&kernel->arrivals_mutex);
             free(kernel->admitted);
+            free(kernel->dispatch_epoch);
             kernel->admitted = NULL;
+            kernel->dispatch_epoch = NULL;
             return -1;
         }
     }
@@ -77,4 +95,6 @@ void kernel_destroy(Kernel *kernel)
     pthread_mutex_destroy(&kernel->arrivals_mutex);
     free(kernel->admitted);
     kernel->admitted = NULL;
+    free(kernel->dispatch_epoch);
+    kernel->dispatch_epoch = NULL;
 }
