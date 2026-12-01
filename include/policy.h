@@ -24,11 +24,12 @@ typedef struct SchedPolicy {
 } SchedPolicy;
 
 /**
- * @brief Obtém a política First Come First Serve.
+ * @brief Obtém uma política de escalonamento.
  * 
- * @return Ponteiro para a política estática definida em policy.c.
+ * @param kind Política de escalonamento desejada.
+ * 
+ * @return Ponteiro para a política estática implementada em policy.c.
  */
-const SchedPolicy *policy_get_fcfs(void);
 const SchedPolicy *policy_get(PolicyKind kind);
 
 #endif
