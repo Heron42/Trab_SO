@@ -8,6 +8,7 @@
  */
 static int policy_fcfs_quantum_ms(int configured_quantum_ms)
 {
+    (void)configured_quantum_ms;
     return QUANTUM_INF;
 }
 
@@ -21,6 +22,8 @@ static int policy_fcfs_quantum_ms(int configured_quantum_ms)
  */
 static int policy_fcfs_should_yield(const PCB *pcb, int quantum_ms)
 {
+    (void)pcb;
+    (void)quantum_ms;
     return 0;
 }
 
