@@ -9,17 +9,13 @@
  * @brief Função auxiliar para resgatar o próximo processo do Kernel conforme a política.
  * 
  * @param kernel Endereço do Kernel.
+ * @param cpu_id Índice/identificador da CPU realizando a operação.
  * 
  * @return Endereço do PCB a entrar em execução.
  */
-static PCB *sched_take_process(Kernel *kernel)
+static PCB *sched_take_process(Kernel *kernel, int cpu_id)
 {
-    PCB *pcb;
-
-    pthread_mutex_lock(&kernel->queue_mutex);
-    pcb = kernel->policy->pick(&kernel->queues[0]);
-    pthread_mutex_unlock(&kernel->queue_mutex);
-    return pcb;
+    return kernel->cpu_queue_arch->take(kernel, cpu_id);
 }
 
 /**
@@ -27,22 +23,14 @@ static PCB *sched_take_process(Kernel *kernel)
  *        e resgatar o próximo.
  * 
  * @param kernel Endereço do Kernel.
+ * @param cpu_id Índice/identificador da CPU realizando a operação.
  * @param pcb Ponteiro para o PCB do processo a ser reinserido.
  * 
  * @return Ponteiro para o PCB do próximo processo a entrar em execução.
  */
-static PCB *sched_requeue_and_pick(Kernel *kernel, PCB *pcb)
+static PCB *sched_requeue_and_pick(Kernel *kernel, int cpu_id, PCB *pcb)
 {
-    PCB *next;
-
-    pthread_mutex_lock(&kernel->queue_mutex);
-    if (rq_push_back(&kernel->queues[0], pcb) != 0) {
-        pthread_mutex_unlock(&kernel->queue_mutex);
-        return NULL;
-    }
-    next = kernel->policy->pick(&kernel->queues[0]);
-    pthread_mutex_unlock(&kernel->queue_mutex);
-    return next;
+    return kernel->cpu_queue_arch->requeue(kernel, cpu_id, pcb);
 }
 
 /**
@@ -102,8 +90,12 @@ static long long sched_capture_epoch(Kernel *kernel)
 
 /**
  * @brief Função auxiliar para realizar espera quando a CPU está desocupada 
+ * 
+ * @param kernel Endereço do Kernel.
+ * @param cpu_id Índice/identificador da CPU realizando a operação.
+ * @param epoch Epoch atual do Kernel.
  */
-static void sched_wait_idle(Kernel *kernel, long long epoch)
+static void sched_wait_idle(Kernel *kernel, int cpu_id, long long epoch)
 {
     pthread_mutex_lock(&kernel->idle_mutex);
     /**
@@ -116,7 +108,8 @@ static void sched_wait_idle(Kernel *kernel, long long epoch)
     while (epoch == kernel->epoch &&
            (!kernel->generator_done ||
             kernel->finished != kernel->config.process_count)) {
-        pthread_cond_wait(&kernel->idle_cv[0], &kernel->idle_mutex);
+        // Agora, esperamos na condicional da CPU específica
+        pthread_cond_wait(&kernel->idle_cv[cpu_id], &kernel->idle_mutex);
     }
     pthread_mutex_unlock(&kernel->idle_mutex);
 }
@@ -124,22 +117,20 @@ static void sched_wait_idle(Kernel *kernel, long long epoch)
 /**
  * @brief Função auxiliar para colocar um processo em execução.
  * 
- * Como ainda não implementamos o modo multiprocessador ainda, todos os
- * processos são dispachados na CPU 0.
- * 
  * @param kernel Endereço do Kernel
  * @param pcb Ponteiro para o PCB do processo a ser dispachado
  * @param process_index Índice do processo no Kernel
+ * @param cpu_id Índice/identificador da CPU recebendo o processo.
  * 
  * @return Instante do dispacho (necessário para cálculo do prazo).
  */
 static long long sched_dispatch(Kernel *kernel, PCB *pcb,
-                                int process_index)
+                                int process_index, int cpu_id)
 {
     long long dispatch_start;
 
     pthread_mutex_lock(&pcb->mutex);
-    pcb->cpu_id = 0; // Monoprocessador
+    pcb->cpu_id = cpu_id;
 
     // first_dispatch é inicializado como -1
     if (pcb->first_dispatch < 0) {
@@ -151,15 +142,18 @@ static long long sched_dispatch(Kernel *kernel, PCB *pcb,
     kernel->dispatch_epoch[process_index]++;
     pcb->state = RUNNING;
     log_event(kernel->log, kernel->policy->name,
-              "[CPU0] Executando PID %d", pcb->pid);
+              "[CPU%d] Executando PID %d", cpu_id, pcb->pid);
     pthread_cond_broadcast(&pcb->cv);
     pthread_mutex_unlock(&pcb->mutex);
 
     // Atualizamos métricas
-    if (kernel->cpu_metrics[0].last_pid != pcb->pid) {
-        kernel->cpu_metrics[0].context_switches++;
-        kernel->cpu_metrics[0].last_pid = pcb->pid;
+    if (kernel->cpu_metrics[cpu_id].last_pid != pcb->pid) {
+        kernel->cpu_metrics[cpu_id].context_switches++;
+        kernel->cpu_metrics[cpu_id].last_pid = pcb->pid;
     }
+    pthread_mutex_lock(&kernel->idle_mutex);
+    kernel->cpu_running[cpu_id] = 1; // Indicamos que essa CPU está ocupada
+    pthread_mutex_unlock(&kernel->idle_mutex);
     return dispatch_start;
 }
 
@@ -171,11 +165,12 @@ static long long sched_dispatch(Kernel *kernel, PCB *pcb,
  * @param kernel Endereço do Kernel.
  * @param pcb Ponteiro para o PCB do processo.
  * @param remaining_at_dispatch Tempo restante do processo quando foi dispachado.
+ * @param cpu_id Índice/identificador da CPU realizando a operação.
  * 
  * @return 1 se o processo finalizou, 0 se foi para READY.
  */
 static int sched_wait_process(Kernel *kernel, PCB *pcb,
-                              int remaining_at_dispatch)
+                              int remaining_at_dispatch, int cpu_id)
 {
     int finished;
     int remaining_at_end;
@@ -191,8 +186,11 @@ static int sched_wait_process(Kernel *kernel, PCB *pcb,
     }
     pthread_mutex_unlock(&pcb->mutex);
 
-    kernel->cpu_metrics[0].busy_ms +=
+    kernel->cpu_metrics[cpu_id].busy_ms +=
         remaining_at_dispatch - remaining_at_end;
+    pthread_mutex_lock(&kernel->idle_mutex);
+    kernel->cpu_running[cpu_id] = 0;
+    pthread_mutex_unlock(&kernel->idle_mutex);
     return finished;
 }
 
@@ -203,23 +201,39 @@ static int sched_wait_process(Kernel *kernel, PCB *pcb,
  * 
  * @param kernel Endereço do Kernel.
  * @param pcb Ponteiro para o PCB do processo.
+ * @param cpu_id Índice/identificador da CPU realizando a operação.
  */
-static void sched_register_finish(Kernel *kernel, PCB *pcb)
+static void sched_register_finish(Kernel *kernel, PCB *pcb, int cpu_id)
 {
     log_event(kernel->log, kernel->policy->name,
-              "[CPU0] PID %d finalizado", pcb->pid);
+              "[CPU%d] PID %d finalizado", cpu_id, pcb->pid);
     pthread_mutex_lock(&kernel->idle_mutex);
     kernel->finished++;
     kernel->epoch++;
-    pthread_cond_broadcast(&kernel->idle_cv[0]);
+
+    /**
+     * Sinalizamos todas as CPUs sobre a finalização do processo, pois causa uma
+     * mudança de estado global e pode liberar o encerramento dos escalonadores
+     */
+    for (int cpu_index = 0;
+         cpu_index < kernel->config.cpu_count;
+         cpu_index++) {
+        pthread_cond_broadcast(&kernel->idle_cv[cpu_index]);
+    }
     pthread_mutex_unlock(&kernel->idle_mutex);
 }
 
 void *sched_cpu_main(void *argument)
 {
-    Kernel *kernel = argument;
+    CpuThreadArgs *thread_args = (CpuThreadArgs*) argument;
+    Kernel *kernel = thread_args->kernel;
+    int cpu_id = thread_args->cpu_id;
 
-    if (kernel == NULL) {
+    if (thread_args == NULL) {
+        return NULL;
+    }
+
+    if (kernel == NULL || cpu_id < 0 || cpu_id >= kernel->config.cpu_count) {
         return NULL;
     }
 
@@ -232,9 +246,9 @@ void *sched_cpu_main(void *argument)
         }
 
         epoch = sched_capture_epoch(kernel);
-        pcb = sched_take_process(kernel);
+        pcb = sched_take_process(kernel, cpu_id);
         if (pcb == NULL) {
-            sched_wait_idle(kernel, epoch);
+            sched_wait_idle(kernel, cpu_id, epoch);
             continue;
         }
 
@@ -255,9 +269,10 @@ void *sched_cpu_main(void *argument)
 
             quantum_ms = kernel->policy->quantum_ms(
                 kernel->config.quantum_ms);
-            dispatch_start = sched_dispatch(kernel, pcb, process_index);
+            dispatch_start = sched_dispatch(kernel, pcb, process_index,
+                                             cpu_id);
             finished = sched_wait_process(kernel, pcb,
-                                           remaining_at_dispatch);
+                                           remaining_at_dispatch, cpu_id);
             
             /**
              * Em seguida, vamos registrar a saída do processo da CPU e
@@ -275,7 +290,7 @@ void *sched_cpu_main(void *argument)
 
             if (finished) {
                 // Registramos o encerramento
-                sched_register_finish(kernel, pcb);
+                sched_register_finish(kernel, pcb, cpu_id);
 
                 // Aguardamos a fronteira da fatia
                 if (quantum_ms > 0) {
@@ -295,12 +310,13 @@ void *sched_cpu_main(void *argument)
                 arrivals_admit(kernel, clk_now_ms());
             } else if (quantum_ms > 0) { // Não estando em FCFS
                 log_event(kernel->log, kernel->policy->name,
-                          "[CPU0] Quantum esgotado PID %d", pcb->pid);
-                pcb = sched_requeue_and_pick(kernel, pcb);
+                          "[CPU%d] Quantum esgotado PID %d",
+                          cpu_id, pcb->pid);
+                pcb = sched_requeue_and_pick(kernel, cpu_id, pcb);
                 continue;
             }
 
-            pcb = sched_take_process(kernel);
+            pcb = sched_take_process(kernel, cpu_id);
         }
     }
 }

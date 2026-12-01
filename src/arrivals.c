@@ -68,10 +68,12 @@ int arrivals_admit(Kernel *kernel, long long now_ms)
             break; // Os demais processos pendentes estão no futuro; podemos retornar.
         }
 
-        // Adicionamos o processo ao runqueue do processador (mono)
-        pthread_mutex_lock(&kernel->queue_mutex);
-        if (rq_push_back(&kernel->queues[0], pcb) != 0) {
-            pthread_mutex_unlock(&kernel->queue_mutex);
+        /**
+         * A arquitetura da fila determina onde o processo vai ser colocado.
+         * Não faz diferença pra fila global, mas pra várias CPUs, temos o critério de
+         * ocupação e índice pra selecionar qual delas recebe o processo.
+         */
+        if (kernel->cpu_queue_arch->admit(kernel, pcb) != 0) {
             result = -1;
             break;
         }
@@ -119,7 +121,6 @@ int arrivals_admit(Kernel *kernel, long long now_ms)
             }
         }
         if (result != 0) {
-            pthread_mutex_unlock(&kernel->queue_mutex);
             break;
         }
 
@@ -134,11 +135,16 @@ int arrivals_admit(Kernel *kernel, long long now_ms)
         // Gravamos o evento
         log_event(kernel->log, kernel->policy->name,
                   "Chegada PID %d", pcb->pid);
-        pthread_mutex_unlock(&kernel->queue_mutex);
 
         pthread_mutex_lock(&kernel->idle_mutex);
-        kernel->epoch++; // Terminamos um evento
-        pthread_cond_broadcast(&kernel->idle_cv[0]);
+        kernel->epoch++;
+
+        // Sinaliza todas as CPUs sobre a chegada de novos processos
+        for (int cpu_index = 0;
+             cpu_index < kernel->config.cpu_count;
+             cpu_index++) {
+            pthread_cond_broadcast(&kernel->idle_cv[cpu_index]);
+        }
         pthread_mutex_unlock(&kernel->idle_mutex);
     }
 
@@ -186,7 +192,13 @@ void *arrivals_generator_main(void *argument)
 
     pthread_mutex_lock(&kernel->idle_mutex);
     kernel->generator_done = 1;
-    pthread_cond_broadcast(&kernel->idle_cv[0]);
+
+    // Sinaliza todas as CPUs sobre o encerramento da geração
+    for (int cpu_index = 0;
+         cpu_index < kernel->config.cpu_count;
+         cpu_index++) {
+        pthread_cond_broadcast(&kernel->idle_cv[cpu_index]);
+    }
     pthread_mutex_unlock(&kernel->idle_mutex);
     return NULL;
 }

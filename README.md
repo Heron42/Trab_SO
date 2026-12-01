@@ -2,7 +2,9 @@
 
 Implementação do trabalho de Sistemas Operacionais de 2026/2.
 
-A implementação atual inclui o fluxo monoprocessador com FCFS, RR, PRIORIDADE e a geração da saída completa.
+A implementação atual inclui o fluxo monoprocessador com FCFS, Round Robin (RR),
+PRIORIDADE e geração de métricas. O escalonamento multiprocessador ainda não está
+implementado; o alvo correspondente serve para verificar a compilação da base.
 
 ## Compilação e verificação
 

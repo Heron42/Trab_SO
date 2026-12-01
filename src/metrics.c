@@ -99,21 +99,40 @@ int metrics_append(LogBuffer *log, const Kernel *kernel)
     if (log_append_raw(log, line) != 0) {
         return -1;
     }
-    snprintf(line, sizeof(line), "Trocas de contexto: %d",
-             kernel->cpu_metrics[0].context_switches);
+
+    // Somamos as trocas de contexto de cada CPU
+    {
+        int context_switches = 0;
+        for (int cpu_index = 0;
+             cpu_index < kernel->config.cpu_count;
+             cpu_index++) {
+            context_switches +=
+                kernel->cpu_metrics[cpu_index].context_switches;
+        }
+        snprintf(line, sizeof(line), "Trocas de contexto: %d",
+                 context_switches);
+    }
+
     if (log_append_raw(log, line) != 0) {
         return -1;
     }
 
-    // Precisamos considerar casos vazios
-    utilization = makespan > 0 ?
-                  100.0 * (double)kernel->cpu_metrics[0].busy_ms / makespan : 0.0;
+    // Em todos os cálculos, consideramos a possibilidade de entradas vazias / makespan 0.
     throughput = makespan > 0 ? 1000.0 * count / makespan : 0.0;
 
-    // Exibindo dados das CPUs (monoprocessador por enquanto)
-    snprintf(line, sizeof(line), "Utilizacao CPU0: %.2f%%", utilization);
-    if (log_append_raw(log, line) != 0) {
-        return -1;
+    // Calcula e exibe a utilização de cada CPU
+    for (int cpu_index = 0;
+         cpu_index < kernel->config.cpu_count;
+         cpu_index++) {
+        utilization = makespan > 0 ?
+                      100.0 * (double)kernel->cpu_metrics[cpu_index].busy_ms /
+                      makespan : 0.0;
+        snprintf(line, sizeof(line), "Utilizacao CPU%d: %.2f%%",
+                 cpu_index, utilization);
+                 
+        if (log_append_raw(log, line) != 0) {
+            return -1;
+        }
     }
     snprintf(line, sizeof(line), "Throughput: %.2f processos/s", throughput);
     if (log_append_raw(log, line) != 0) {

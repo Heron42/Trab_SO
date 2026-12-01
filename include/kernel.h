@@ -7,6 +7,7 @@
 #include "runqueue.h"
 #include "log.h"
 #include "policy.h"
+#include "cpu_queue_arch.h"
 
 /**
  * @brief Estrutura representando o estado compartilhado do Kernel.
@@ -24,10 +25,12 @@ typedef struct Kernel {
     int finished;                       // Número de processos finalizados pelo escalonador
     long long epoch;                    // Contador de eventos
     CpuMetrics cpu_metrics[MAX_CPUS];   // Métricas das CPUs
+    unsigned char cpu_running[MAX_CPUS];// Indica ocupação de cada CPU
+    const CpuQueueArch *cpu_queue_arch; // Implementação GLOBAL ou POR_CPU
     LogBuffer *log;                     // Logger global
     const SchedPolicy *policy;          // Política de escalonamento
     pthread_t generator_thread;         // Thread geradora de novos processos
-    pthread_t cpu_thread;               // Thread da CPU (monoprocessador, por enquanto)
+    pthread_t cpu_threads[MAX_CPUS];    // Threads escalonadoras das CPUs
 } Kernel;
 
 /**

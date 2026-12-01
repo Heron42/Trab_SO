@@ -14,7 +14,8 @@ int kernel_init(Kernel *kernel, Config *config, LogBuffer *log)
     kernel->config = *config;
     kernel->log = log;
     kernel->policy = policy_get(config->policy);
-    if (kernel->policy == NULL) {
+    kernel->cpu_queue_arch = cpu_queue_arch_get(config->queue_mode);
+    if (kernel->policy == NULL || kernel->cpu_queue_arch == NULL) {
         return -1;
     }
     kernel->admitted = calloc((size_t)config->process_count,

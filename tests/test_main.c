@@ -3,6 +3,7 @@
 #include "log.h"
 #include "metrics.h"
 #include "policy.h"
+#include "cpu_queue_arch.h"
 #include "runqueue.h"
 
 #include <stdio.h>
@@ -111,6 +112,7 @@ static int check_metrics(void)
 
     kernel.config.processes = processes;
     kernel.config.process_count = 2;
+    kernel.config.cpu_count = 1;
     kernel.cpu_metrics[0].busy_ms = 300;
     kernel.cpu_metrics[0].context_switches = 2;
     if (log_init(&log) == 0 && metrics_append(&log, &kernel) == 0 &&
@@ -123,6 +125,27 @@ static int check_metrics(void)
         result = 0;
     }
     log_destroy(&log);
+    return result;
+}
+
+static int check_cpu_queue_arch(void)
+{
+    Kernel kernel = {0};
+    PCB pcb = {.pid = 7};
+    const CpuQueueArch *arch;
+    int result = -1;
+
+    rq_init(&kernel.queues[0]);
+    kernel.policy = policy_get(POLICY_FCFS);
+    arch = cpu_queue_arch_get(QUEUE_GLOBAL);
+    if (arch != NULL &&
+        arch->admit(&kernel, &pcb) == 0 &&
+        arch->take(&kernel, 0) == &pcb) {
+        if (arch->requeue(&kernel, 0, &pcb) == &pcb) {
+            result = 0;
+        }
+    }
+    rq_destroy(&kernel.queues[0]);
     return result;
 }
 
@@ -155,6 +178,7 @@ int main(int argc, char **argv)
 {
     if (argc < 2 || check_inputs(argc, argv) != 0 ||
         check_runqueue() != 0 || check_policy() != 0 ||
+        check_cpu_queue_arch() != 0 ||
         check_metrics() != 0 || check_log() != 0) {
         return 1;
     }
