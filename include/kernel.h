@@ -19,9 +19,11 @@ typedef struct Kernel {
     pthread_mutex_t idle_mutex;         // Semáforo de operações do Kernel
     pthread_cond_t idle_cv[MAX_CPUS];   // Variáveis de condição pra sinalizar cada CPU
     unsigned char *admitted;            // Registro de quais processos já foram admitidos
+    unsigned long *dispatch_epoch;      // Contador de dispachos para cada processo
     int generator_done;                 // Indicador que todos os processos já foram iniciados
     int finished;                       // Número de processos finalizados pelo escalonador
     long long epoch;                    // Contador de eventos
+    CpuMetrics cpu_metrics[MAX_CPUS];   // Métricas das CPUs
     LogBuffer *log;                     // Logger global
     const SchedPolicy *policy;          // Política de escalonamento
     pthread_t generator_thread;         // Thread geradora de novos processos

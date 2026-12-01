@@ -18,8 +18,8 @@
  */
 typedef struct SchedPolicy {
     const char *name;
-    int (*quantum_ms)(void);
-    int (*should_yield)(const PCB *pcb);
+    int (*quantum_ms)(int configured_quantum_ms);
+    int (*should_yield)(const PCB *pcb, int quantum_ms);
     PCB *(*pick)(RunQueue *queue);
 } SchedPolicy;
 
@@ -29,5 +29,6 @@ typedef struct SchedPolicy {
  * @return Ponteiro para a política estática definida em policy.c.
  */
 const SchedPolicy *policy_get_fcfs(void);
+const SchedPolicy *policy_get(PolicyKind kind);
 
 #endif

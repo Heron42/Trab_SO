@@ -73,4 +73,13 @@ typedef struct Config {
     PCB *processes;
 } Config;
 
+/**
+ * @brief Métricas da execução de uma CPU.
+ */
+typedef struct CpuMetrics {
+    long long busy_ms;
+    int context_switches;
+    int last_pid;
+} CpuMetrics;
+
 #endif

@@ -4,6 +4,16 @@
 #include "types.h"
 
 /**
+ * @brief Argumentos passados para a rotina de uma thread.
+ */
+typedef struct {
+    TCB tcb;
+    int quantum_ms;
+    int (*should_yield)(const PCB *pcb, int quantum_ms);
+    unsigned long *dispatch_epoch;
+} PCBThreadArgs;
+
+/**
  * @brief Inicializa um bloco de controle de processo no estado READY.
  * 
  * @param pcb Ponteiro para o bloco de controle do processo.
@@ -28,16 +38,7 @@ void pcb_destroy(PCB *pcb);
  * (a thread executora do processo não precisa ter acesso ao Kernel, por meio do qual o logger
  * é acessado. Somente a thread da CPU recebe o Kernel como parâmetro).
  * 
- * TODO: Consertar possibilidade de deadlock no estado READY. No FCFS, um processo nunca
- * entrará em READY entre RUNNING e FINISHED, então não precisamos considerar essa situação
- * pra liberação do mutex. Porém, no Round Robin e Prioridade, um processo pode sair antes
- * de terminar e voltar no estado READY. Com a implementação atual, isso pode causar um
- * deadlock, pois o mutex só é liberado no estado FINISHED. No entanto, acho que não é tão
- * simples quanto liberar o mutex incondicionalmente, pois existe a possibilidade de
- * liberação dupla. Vamos deixar pra consertar isso depois, quando forem implementadas
- * as demais políticas.
- * 
- * @param argument Endereço do TCB da thread que vai executar a rotina.
+ * @param argument Endereço do PCBThreadArgs da thread que vai executar a rotina.
  * 
  * @return NULL
  */
