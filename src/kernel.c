@@ -3,6 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+void destroy_queue_mutex(Kernel *kernel);
+
 int kernel_init(Kernel *kernel, Config *config, LogBuffer *log)
 {
     if (kernel == NULL || config == NULL || log == NULL) {
@@ -44,16 +46,18 @@ int kernel_init(Kernel *kernel, Config *config, LogBuffer *log)
         kernel->dispatch_epoch = NULL;
         return -1;
     }
-    if (pthread_mutex_init(&kernel->queue_mutex, NULL) != 0) {
-        pthread_mutex_destroy(&kernel->arrivals_mutex);
-        free(kernel->admitted);
-        free(kernel->dispatch_epoch);
-        kernel->admitted = NULL;
-        kernel->dispatch_epoch = NULL;
-        return -1;
+    for(int i = 0; i < kernel->config.cpu_count; i++){
+        if (pthread_mutex_init(&kernel->queue_mutex[i], NULL) != 0) {
+            pthread_mutex_destroy(&kernel->arrivals_mutex);
+            free(kernel->admitted);
+            free(kernel->dispatch_epoch);
+            kernel->admitted = NULL;
+            kernel->dispatch_epoch = NULL;
+            return -1;
+        }
     }
     if (pthread_mutex_init(&kernel->idle_mutex, NULL) != 0) {
-        pthread_mutex_destroy(&kernel->queue_mutex);
+        destroy_queue_mutex(kernel);
         pthread_mutex_destroy(&kernel->arrivals_mutex);
         free(kernel->admitted);
         free(kernel->dispatch_epoch);
@@ -70,7 +74,7 @@ int kernel_init(Kernel *kernel, Config *config, LogBuffer *log)
                 pthread_cond_destroy(&kernel->idle_cv[previous]);
             }
             pthread_mutex_destroy(&kernel->idle_mutex);
-            pthread_mutex_destroy(&kernel->queue_mutex);
+            destroy_queue_mutex(kernel);
             pthread_mutex_destroy(&kernel->arrivals_mutex);
             free(kernel->admitted);
             free(kernel->dispatch_epoch);
@@ -92,10 +96,20 @@ void kernel_destroy(Kernel *kernel)
         pthread_cond_destroy(&kernel->idle_cv[i]);
     }
     pthread_mutex_destroy(&kernel->idle_mutex);
-    pthread_mutex_destroy(&kernel->queue_mutex);
+    destroy_queue_mutex(kernel);
     pthread_mutex_destroy(&kernel->arrivals_mutex);
     free(kernel->admitted);
     kernel->admitted = NULL;
     free(kernel->dispatch_epoch);
     kernel->dispatch_epoch = NULL;
+}
+
+/**
+ * @brief Função auxiliar que destrói todos os mutex'es de fila de CPU.
+ */
+void destroy_queue_mutex(Kernel *kernel)
+{
+    for ( int i = 0; i < kernel->config.cpu_count; i++) {
+        pthread_mutex_destroy(&kernel->queue_mutex[i]);
+    }
 }

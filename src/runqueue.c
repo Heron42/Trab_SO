@@ -106,6 +106,13 @@ PCB *rq_remove(RunQueue *queue, PCB *pcb)
     return NULL;
 }
 
+/**
+ * @brief Retira o último processo da lista de uma cpu.
+ * 
+ * @param queue Lista da cpu que contém o processo.
+ * 
+ * @return Ponteiro para o bloco de controle do processo removido.
+ */
 PCB *rq_steal_last(RunQueue *queue)
 {
     RunQueueNode *previous = NULL;
@@ -122,6 +129,13 @@ PCB *rq_steal_last(RunQueue *queue)
     return rq_unlink_node(queue, previous, node);
 }
 
+/**
+ * @brief Função que diz o tamanho de uma fila de cpu.
+ * 
+ * @param queue Fila da cpu.
+ * 
+ * @return Tamanho da fila.
+ */
 size_t rq_len(const RunQueue *queue)
 {
     return queue == NULL ? 0 : queue->size;

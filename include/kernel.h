@@ -16,7 +16,7 @@ typedef struct Kernel {
     Config config;                      // Configuração do Kernel
     RunQueue queues[MAX_CPUS];          // Filas de processos pras CPUS
     pthread_mutex_t arrivals_mutex;     // Semáforo de admissão de novos processos
-    pthread_mutex_t queue_mutex;        // Semáforo de operações nas filas
+    pthread_mutex_t queue_mutex[MAX_CPUS];        // Semáforo de operações nas filas
     pthread_mutex_t idle_mutex;         // Semáforo de operações do Kernel
     pthread_cond_t idle_cv[MAX_CPUS];   // Variáveis de condição pra sinalizar cada CPU
     unsigned char *admitted;            // Registro de quais processos já foram admitidos
