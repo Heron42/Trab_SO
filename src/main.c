@@ -58,6 +58,20 @@ int main(int argc, char **argv)
         result = -1;
     }
 
+    // Criamos uma thread escalonadora por CPU.
+
+    CpuThreadArgs cpu_args[MAX_CPUS];
+
+    for (index = 0; index < kernel.config.cpu_count; index++) {
+        cpu_args[index].kernel = &kernel;
+        cpu_args[index].cpu_id = index;
+        if (pthread_create(&kernel.cpu_threads[index], NULL,
+                            sched_cpu_main, &cpu_args[index]) != 0) {
+            result = -1;
+            break;
+        }
+    }
+
     if (result != 0) {
         pthread_mutex_lock(&kernel.idle_mutex);
         kernel.generator_done = 1;
