@@ -1,0 +1,32 @@
+[t=0ms] [FCFS] Chegada PID 1
+[t=0ms] [FCFS] Chegada PID 2
+[t=0ms] [FCFS] [CPU0] Executando PID 1
+[t=0ms] [FCFS] [CPU1] Executando PID 2
+[t=100ms] [FCFS] Chegada PID 3
+[t=200ms] [FCFS] Chegada PID 4
+[t=300ms] [FCFS] Chegada PID 5
+[t=500ms] [FCFS] [CPU1] PID 2 finalizado
+[t=500ms] [FCFS] [CPU1] Executando PID 4
+[t=1500ms] [FCFS] [CPU1] PID 4 finalizado
+[t=1500ms] [FCFS] [CPU1] Migracao PID 5 CPU0 -> CPU1
+[t=1500ms] [FCFS] [CPU1] Executando PID 5
+[t=2000ms] [FCFS] [CPU1] PID 5 finalizado
+[t=2000ms] [FCFS] [CPU1] Migracao PID 3 CPU0 -> CPU1
+[t=2000ms] [FCFS] [CPU1] Executando PID 3
+[t=3000ms] [FCFS] [CPU0] PID 1 finalizado
+[t=3000ms] [FCFS] [CPU1] PID 3 finalizado
+[t=3000ms] [FCFS] Escalonador terminou execução de todos processos
+=== METRICAS ===
+PID 1 | espera=0ms | turnaround=3000ms | resposta=0ms
+PID 2 | espera=0ms | turnaround=500ms | resposta=0ms
+PID 3 | espera=1900ms | turnaround=2900ms | resposta=1900ms
+PID 4 | espera=300ms | turnaround=1300ms | resposta=300ms
+PID 5 | espera=1200ms | turnaround=1700ms | resposta=1200ms
+Espera media: 680.00 ms
+Turnaround medio: 1880.00 ms
+Resposta media: 680.00 ms
+Trocas de contexto: 5
+Utilizacao CPU0: 100.00%
+Utilizacao CPU1: 100.00%
+Throughput: 1.67 processos/s
+Makespan: 3000 ms

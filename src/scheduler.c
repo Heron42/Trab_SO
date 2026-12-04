@@ -188,9 +188,11 @@ static int sched_wait_process(Kernel *kernel, PCB *pcb,
 
     kernel->cpu_metrics[cpu_id].busy_ms +=
         remaining_at_dispatch - remaining_at_end;
-    pthread_mutex_lock(&kernel->idle_mutex);
-    kernel->cpu_running[cpu_id] = 0;
-    pthread_mutex_unlock(&kernel->idle_mutex);
+    if (kernel->config.queue_mode != QUEUE_PER_CPU) {
+        pthread_mutex_lock(&kernel->idle_mutex);
+        kernel->cpu_running[cpu_id] = 0;
+        pthread_mutex_unlock(&kernel->idle_mutex);
+    }
     return finished;
 }
 
@@ -299,8 +301,10 @@ void *sched_cpu_main(void *argument)
                 pthread_mutex_unlock(&pcb->mutex);
 
                 // Atualizamos novamente
-                arrivals_admit(kernel, clk_now_ms());
+                arrivals_admit(kernel, dispatch_start + quantum_ms);
             } else if (quantum_ms > 0) { // Não estando em FCFS
+                // Admitimos antes da reentrada do pcb
+                arrivals_admit(kernel, dispatch_start + quantum_ms);
                 log_event(kernel->log, kernel->policy->name,
                           "[CPU%d] Quantum esgotado PID %d",
                           cpu_id, pcb->pid);

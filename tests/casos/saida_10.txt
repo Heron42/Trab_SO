@@ -1,0 +1,59 @@
+[t=700ms] [RR] Chegada PID 26
+[t=700ms] [RR] [CPU0] Executando PID 26
+[t=800ms] [RR] Chegada PID 14
+[t=800ms] [RR] Chegada PID 37
+[t=800ms] [RR] [CPU1] Executando PID 14
+[t=900ms] [RR] Chegada PID 17
+[t=900ms] [RR] Chegada PID 44
+[t=1000ms] [RR] [CPU0] Quantum esgotado PID 26
+[t=1000ms] [RR] [CPU0] Executando PID 37
+[t=1100ms] [RR] [CPU1] Quantum esgotado PID 14
+[t=1100ms] [RR] [CPU1] Executando PID 17
+[t=1300ms] [RR] [CPU0] Quantum esgotado PID 37
+[t=1300ms] [RR] [CPU0] Executando PID 44
+[t=1400ms] [RR] [CPU1] Quantum esgotado PID 17
+[t=1400ms] [RR] [CPU1] Executando PID 14
+[t=1600ms] [RR] [CPU0] Quantum esgotado PID 44
+[t=1600ms] [RR] [CPU0] Executando PID 26
+[t=1700ms] [RR] [CPU1] Quantum esgotado PID 14
+[t=1700ms] [RR] [CPU1] Executando PID 17
+[t=1900ms] [RR] [CPU0] Quantum esgotado PID 26
+[t=1900ms] [RR] [CPU0] Executando PID 37
+[t=2000ms] [RR] [CPU1] Quantum esgotado PID 17
+[t=2000ms] [RR] [CPU1] Executando PID 14
+[t=2200ms] [RR] [CPU0] Quantum esgotado PID 37
+[t=2200ms] [RR] [CPU0] Executando PID 44
+[t=2300ms] [RR] [CPU1] PID 14 finalizado
+[t=2300ms] [RR] [CPU1] Executando PID 17
+[t=2500ms] [RR] [CPU0] Quantum esgotado PID 44
+[t=2500ms] [RR] [CPU0] Executando PID 26
+[t=2600ms] [RR] [CPU1] Quantum esgotado PID 17
+[t=2600ms] [RR] [CPU1] Executando PID 17
+[t=2700ms] [RR] [CPU1] PID 17 finalizado
+[t=2800ms] [RR] [CPU0] Quantum esgotado PID 26
+[t=2800ms] [RR] [CPU0] Executando PID 37
+[t=2900ms] [RR] [CPU0] PID 37 finalizado
+[t=2900ms] [RR] [CPU1] Migracao PID 26 CPU0 -> CPU1
+[t=2900ms] [RR] [CPU1] Executando PID 26
+[t=3100ms] [RR] [CPU1] PID 26 finalizado
+[t=3100ms] [RR] [CPU0] Executando PID 44
+[t=3400ms] [RR] [CPU0] Quantum esgotado PID 44
+[t=3400ms] [RR] [CPU0] Executando PID 44
+[t=3700ms] [RR] [CPU0] Quantum esgotado PID 44
+[t=3700ms] [RR] [CPU0] Executando PID 44
+[t=4000ms] [RR] [CPU0] PID 44 finalizado
+[t=4000ms] [RR] Escalonador terminou execução de todos processos
+=== METRICAS ===
+PID 14 | espera=600ms | turnaround=1500ms | resposta=0ms
+PID 17 | espera=800ms | turnaround=1800ms | resposta=200ms
+PID 26 | espera=1300ms | turnaround=2400ms | resposta=0ms
+PID 37 | espera=1400ms | turnaround=2100ms | resposta=200ms
+PID 44 | espera=1600ms | turnaround=3100ms | resposta=400ms
+Espera media: 1140.00 ms
+Turnaround medio: 2180.00 ms
+Resposta media: 160.00 ms
+Trocas de contexto: 16
+Utilizacao CPU0: 77.50%
+Utilizacao CPU1: 52.50%
+Throughput: 1.25 processos/s
+Makespan: 4000 ms
