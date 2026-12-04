@@ -99,11 +99,8 @@ static int input_init_process_sync(Config *config)
 
 /**
  * @brief Função auxiliar para ler o cabeçalho do arquivo de input.
- * 
- * Caso definido o macro MODE_MONO (feita no makefile ao rodar no modo monoprocessador),
- * essa função já inicializa essa configuração em config. Talvez seja uma decisão questionável de
- * arquitetura e delegação de responsabilidades, mas não tem um lugar muito bom pra fazer isso
- * atualmente, então podemos consertar mais tarde.
+ *
+ * A quantidade de CPUs e a arquitetura de fila são definidas pelo arquivo.
  * 
  * @param file Ponteiro para o arquivo.
  * @param config Ponteiro para a configuração do sistema.
@@ -137,10 +134,6 @@ static int input_read_header(FILE *file, Config *config)
         return -1;
     }
 
-#ifdef MODE_MONO
-    config->cpu_count = 1;
-    config->queue_mode = QUEUE_GLOBAL;
-#endif
     return 0;
 }
 

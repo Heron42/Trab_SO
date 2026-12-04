@@ -135,6 +135,15 @@ static int check_cpu_queue_arch(void)
     const CpuQueueArch *arch;
     int result = -1;
 
+    kernel.config.cpu_count = 1;
+    if (pthread_mutex_init(&kernel.idle_mutex, NULL) != 0) {
+        return -1;
+    }
+    if (pthread_mutex_init(&kernel.queue_mutex[0], NULL) != 0) {
+        pthread_mutex_destroy(&kernel.idle_mutex);
+        return -1;
+    }
+
     rq_init(&kernel.queues[0]);
     kernel.policy = policy_get(POLICY_FCFS);
     arch = cpu_queue_arch_get(QUEUE_GLOBAL);
@@ -146,6 +155,10 @@ static int check_cpu_queue_arch(void)
         }
     }
     rq_destroy(&kernel.queues[0]);
+    if (pthread_mutex_destroy(&kernel.queue_mutex[0]) != 0 ||
+        pthread_mutex_destroy(&kernel.idle_mutex) != 0) {
+        result = -1;
+    }
     return result;
 }
 
