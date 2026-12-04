@@ -5,7 +5,6 @@
 #include "log.h"
 #include "metrics.h"
 #include "scheduler.h"
-#include <unistd.h>
 
 int main(int argc, char **argv)
 {
@@ -35,25 +34,15 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    // Criamos uma thread escalonadora por CPU.
-    CpuThreadArgs cpu_args[MAX_CPUS];
-
-    for (index = 0; index < kernel.config.cpu_count; index++) {
-        cpu_args[index].kernel = &kernel;
-        cpu_args[index].cpu_id = index;
-        if (pthread_create(&kernel.cpu_threads[index], NULL,
-                            sched_cpu_main, &cpu_args[index]) != 0) {
-            result = -1;
-            break;
-        }
-        usleep(700);    // Garantia da ordem de chegada na cpu
-    }
-
     // Criamos a thread de geração de processos
     if (pthread_create(&kernel.generator_thread, NULL,
                        arrivals_generator_main, &kernel) != 0) {
         result = -1;
     }
+
+    // Criamos uma thread escalonadora por CPU.
+
+    CpuThreadArgs cpu_args[MAX_CPUS];
 
     for (index = 0; index < kernel.config.cpu_count; index++) {
         cpu_args[index].kernel = &kernel;
