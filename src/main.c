@@ -35,10 +35,7 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    
-
     // Criamos uma thread escalonadora por CPU.
-
     CpuThreadArgs cpu_args[MAX_CPUS];
 
     for (index = 0; index < kernel.config.cpu_count; index++) {
@@ -57,10 +54,6 @@ int main(int argc, char **argv)
                        arrivals_generator_main, &kernel) != 0) {
         result = -1;
     }
-
-    // Criamos uma thread escalonadora por CPU.
-
-    CpuThreadArgs cpu_args[MAX_CPUS];
 
     for (index = 0; index < kernel.config.cpu_count; index++) {
         cpu_args[index].kernel = &kernel;
