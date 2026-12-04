@@ -38,13 +38,31 @@ static PCB *queue_global_take(Kernel *kernel, int cpu_id)
 {
     PCB *pcb;
 
-    (void)cpu_id;
-    if (kernel == NULL) {
+    if (kernel == NULL || cpu_id < 0 || cpu_id > kernel->config.cpu_count) {
         return NULL;
     }
+
+    pthread_mutex_lock(&kernel->idle_mutex);
+    int first_free = -1;
+    for(int lower = 0; lower < kernel->config.cpu_count; lower++) {
+        if(!kernel->cpu_running[lower]) {
+            first_free = lower;
+            break;
+        }
+    }
+    if (first_free != cpu_id) {
+        pthread_mutex_unlock(&kernel->idle_mutex);
+        return NULL;
+    }
+
     pthread_mutex_lock(&kernel->queue_mutex[0]);
     pcb = kernel->policy->pick(&kernel->queues[0]);
+    if (pcb != NULL){
+        kernel->cpu_running[cpu_id] = 1;
+    }
+
     pthread_mutex_unlock(&kernel->queue_mutex[0]);
+    pthread_mutex_unlock(&kernel->idle_mutex);
     return pcb;
 }
 
